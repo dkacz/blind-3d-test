@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#12141a">
+<link rel="icon" href="data:,">
+<title>Ślepy test animacji 3D (Hegel i Marks)</title>
+<style>
+:root{
+  --bg:#12141a; --card:#1b1f29; --card2:#232836; --line:#2e3445;
+  --text:#eceae2; --muted:#a5a8b0; --accent:#7fa8ff; --accent2:#e3b45a;
+  --ok:#6fcf97; --warn:#f2a65a; --radius:14px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
+header h1{font-size:clamp(1.45rem,3.2vw,2.2rem);line-height:1.2;margin:0 0 10px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:880px}
+.tabs{display:flex;gap:8px;margin:26px 0 8px;flex-wrap:wrap;position:sticky;top:0;z-index:20;
+  background:linear-gradient(var(--bg) 82%,transparent);padding:10px 0 12px}
+.tab{flex:1 1 260px;border:1px solid var(--line);background:var(--card);border-radius:12px;
+  padding:12px 16px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  transition:border-color .15s,background .15s}
+.tab:hover{border-color:#46506a}
+.tab[aria-selected=true]{background:var(--card2);border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.tab .t{font-weight:600}
+.pill{font-size:.78rem;padding:3px 9px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.pill.set{color:#0f1a12;background:var(--ok);border-color:var(--ok);font-weight:600}
+.note{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+.test h2{font-size:1.25rem;margin:4px 0 6px}
+.test > p.desc{color:var(--muted);margin:0 0 18px;max-width:900px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  display:flex;flex-direction:column;transition:border-color .15s}
+.vcard.ranked{border-color:#3d4d72}
+.vcard video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+.vbar{display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap}
+.vname{font-weight:700;font-size:1.05rem;margin-right:auto}
+.badge{font-size:.8rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--accent);color:#0d1424}
+.btn{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:7px 12px;font-size:.88rem;
+  min-height:36px;transition:background .15s,border-color .15s}
+.btn:hover{border-color:#56617d;background:#2a3040}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0d1424;font-weight:700}
+.btn.primary:hover{background:#9bbcff}
+.btn.gold{background:var(--accent2);border-color:var(--accent2);color:#1d1606;font-weight:700}
+.btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.btn.small{padding:4px 9px;min-height:32px;min-width:36px}
+.btn:disabled{opacity:.4;cursor:default}
+/* ranking panel */
+.rank{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;position:sticky;top:84px}
+.rank h3{margin:0 0 6px;font-size:1.05rem}
+.rank .hint{color:var(--muted);font-size:.86rem;margin:0 0 12px}
+.status{font-size:.88rem;margin:0 0 12px;padding:8px 10px;border-radius:10px;background:#2a2418;color:var(--warn)}
+.status.ok{background:#16261d;color:var(--ok)}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;min-height:10px}
+.chip{border:1px dashed #56617d;background:transparent;border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+ol.slots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.slot{display:grid;grid-template-columns:118px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;
+  background:var(--card2);border:1px solid transparent;min-height:48px}
+.slot .pos{font-size:.82rem;color:var(--muted);line-height:1.25}
+.slot:first-child .pos{color:var(--accent2);font-weight:600}
+.slot .who{font-weight:700}
+.slot.empty .who{color:#6b7184;font-weight:400;font-style:italic}
+.slot.over{border-color:var(--accent);background:#263150}
+.slot[draggable=true]{cursor:grab}
+.slot .ctl{display:flex;gap:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rank .row{margin-top:12px}
+/* compare */
+.compare{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:0 0 18px}
+.compare .pick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.compare .pick span{color:var(--muted);font-size:.9rem;margin-right:6px}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmpgrid figure{margin:0}
+.cmpgrid figcaption{font-weight:700;margin:0 0 6px}
+.cmpgrid video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;display:block}
+.cmpempty{color:var(--muted);font-size:.9rem;aspect-ratio:16/9;border:1px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center}
+/* vote */
+.vote{margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.vote h2{margin:0 0 14px;font-size:1.2rem}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.summary div{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.summary b{display:block;font-size:.8rem;color:var(--muted);font-weight:600;margin-bottom:2px}
+.fields{display:grid;grid-template-columns:1fr 2fr;gap:14px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--muted)}
+input[type=text],textarea{background:#12151d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);width:100%}
+textarea{min-height:46px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.msg{margin-top:12px;font-size:.95rem;min-height:1.4em}
+.msg.ok{color:var(--ok)} .msg.err{color:var(--warn)}
+@media (max-width:1100px){
+  .layout{grid-template-columns:1fr}
+  .rank{position:static}
+}
+@media (max-width:760px){
+  .wrap{padding:18px 14px 48px}
+  .grid{grid-template-columns:1fr}
+  .cmpbtn,.compare{display:none !important}
+  .fields,.summary{grid-template-columns:1fr}
+  .tab{flex-basis:100%;padding:10px 14px}
+  .tabs{gap:6px;position:static;padding:4px 0 8px}
+  .rank{padding:14px 12px}
+  .slot{grid-template-columns:80px 1fr auto;gap:6px;padding:6px}
+  .slot .pos{font-size:.78rem}
+  .btn{min-height:40px}
+  .btn.small{min-height:38px;min-width:36px;padding:4px 7px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Ślepy test animacji 3D (2 serie po 6 wariantów)</h1>
+    <p>Obejrzyj po 6 krótkich filmów 1080p w każdym z 2 testów i ułóż je od najlepszego (1. miejsce) do najsłabszego (6. miejsce). Filmy mają losowe litery od A do F osobno dla każdego testu i żadnej podpowiedzi, jak powstał dany wariant. Możesz zagłosować w obu testach albo tylko w jednym.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-hegel" aria-controls="panel-hegel" data-test="hegel"><span class="t">Test 1: Biała kreska (Hegel)</span><span class="pill" data-pill="hegel">nieustawiony</span></button>
+    <button class="tab" role="tab" id="tab-marks" aria-controls="panel-marks" data-test="marks"><span class="t">Test 2: Hala i warsztaty (Marks)</span><span class="pill" data-pill="marks">nieustawiony</span></button>
+  </div>
+  <p class="note">Litery A–F w Teście 1 i Teście 2 są wylosowane niezależnie (Wariant A w Teście 1 i Wariant A w Teście 2 to różne źródła).</p>
+
+  <section class="test" id="panel-hegel" role="tabpanel" aria-labelledby="tab-hegel" data-test="hegel">
+    <h2>Test 1: Biała kreska na czerni (liść, dłoń z telefonem, ryś, ptak)</h2>
+    <p class="desc">3 ujęcia w stylu białej kreski na czarnym tle: liść klonu i dłoń trzymająca smartfon (bez przenikania palców), ryś w zacieśniającej się przegródce katalogowej oraz lecący ptak z animacją skrzydeł i wstęgą.</p>
+  </section>
+
+  <section class="test" id="panel-marks" role="tabpanel" aria-labelledby="tab-marks" data-test="marks" hidden>
+    <h2>Test 2: Hala targowa, warsztaty i złoto (swobodny styl 3D)</h2>
+    <p class="desc">3 ujęcia w swobodnej stylistyce 3D: XIX-wieczna hala targowa ze straganem (bela płótna, płaszcz, ludzie w tle), 3 warsztaty pracy przechodzące pod światło oraz wizualizacja równania wartości i przejścia do złota.</p>
+  </section>
+
+  <section class="vote" aria-labelledby="vote-h">
+    <h2 id="vote-h">Wyślij swój głos</h2>
+    <div class="summary">
+      <div><b>Test 1: Biała kreska (Hegel)</b><span data-sum="hegel">nieustawiony</span></div>
+      <div><b>Test 2: Hala i warsztaty (Marks)</b><span data-sum="marks">nieustawiony</span></div>
+    </div>
+    <div class="fields">
+      <label class="f">Twoje imię albo podpis (opcjonalnie)<input type="text" id="who" maxlength="80" autocomplete="name"></label>
+      <label class="f">Krótka uwaga, co zadecydowało o kolejności (opcjonalnie)<textarea id="why" maxlength="2000" rows="2"></textarea></label>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="send">Wyślij swój głos</button>
+      <button class="btn" id="copy">Skopiuj mój ranking do schowka</button>
+    </div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </section>
+</div>
+
+<template id="tpl-test">
+  <div class="compare" hidden>
+    <div class="pick"><span>Wybierz 2 warianty:</span></div>
+    <div class="row" style="margin:0 0 12px">
+      <button class="btn gold" data-cmp="play">Odtwórz oba naraz</button>
+      <button class="btn" data-cmp="pause">Pauza</button>
+      <button class="btn" data-cmp="restart">Od początku</button>
+    </div>
+    <div class="cmpgrid"></div>
+  </div>
+  <div class="layout">
+    <div>
+      <div class="row" style="margin:0 0 12px"><button class="btn cmpbtn" data-act="compare" aria-pressed="false">Porównaj 2 obok siebie</button></div>
+      <div class="grid"></div>
+    </div>
+    <aside class="rank">
+      <h3>Twój ranking od 1. do 6. miejsca</h3>
+      <p class="hint">Ustaw wszystkie 6 wariantów od najlepszego na górze (1. miejsce) do najsłabszego na dole (6. miejsce) za pomocą strzałek w górę i w dół albo klikając warianty po kolei.</p>
+      <p class="status"></p>
+      <div class="pool"></div>
+      <ol class="slots"></ol>
+      <div class="row">
+        <button class="btn" data-act="fill">Wypełnij i edytuj kolejność</button>
+        <button class="btn gold" data-act="confirm" hidden>Zatwierdzam tę kolejność</button>
+        <button class="btn" data-act="clear">Wyczyść ranking</button>
+      </div>
+    </aside>
+  </div>
+</template>
+
+<script>
+(function(){
+"use strict";
+var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScssOUkz7ce5LR6cMcpTH65_5qroIn3w2KcxQGn9gWmAglSvg/formResponse";
+var ENTRY = {who:"entry.88141229", hegel:"entry.1888998514", marks:"entry.1352129250", why:"entry.655171692"};
+var LETTERS = ["A","B","C","D","E","F"];
+var POS = ["1. miejsce (najlepszy)","2. miejsce","3. miejsce","4. miejsce","5. miejsce","6. miejsce"];
+var TESTS = ["hegel","marks"];
+var KEY = "slepy-test-3d-v1";
+
+var state = load();
+function load(){
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  s = s || {};
+  TESTS.forEach(function(t){
+    if (!s[t] || !Array.isArray(s[t].order)) s[t] = {order:[], confirmed:false};
+    s[t].order = s[t].order.filter(function(l, i, a){ return LETTERS.indexOf(l) >= 0 && a.indexOf(l) === i; }).slice(0,6);
+  });
+  if (TESTS.indexOf(s.tab) < 0) s.tab = "hegel";
+  s.who = s.who || ""; s.why = s.why || "";
+  return s;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+function isSet(t){ return state[t].order.length === 6 && state[t].confirmed; }
+function rankText(t){ return isSet(t) ? state[t].order.join(" > ") : ""; }
+
+var allVideos = [];
+var comparing = {hegel:false, marks:false};
+var ui = {};
+
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function src(t, l){ return "media/" + t + "_" + l + ".mp4"; }
+
+function pauseOthers(v){
+  var t = v.dataset.test;
+  if (v.dataset.cmp && comparing[t]) return;
+  allVideos.forEach(function(o){ if (o !== v && !o.paused && !(o.dataset.cmp && v.dataset.cmp)) o.pause(); });
+}
+function fullscreen(v){
+  if (v.requestFullscreen) v.requestFullscreen().catch(function(){});
+  else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
+  else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+}
+function makeVideo(t, l, cmp){
+  var v = document.createElement("video");
+  v.controls = true; v.loop = true; v.preload = "metadata";
+  v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+  v.src = src(t, l) + "#t=0.1";
+  v.dataset.test = t; if (cmp) v.dataset.cmp = "1";
+  v.addEventListener("play", function(){ pauseOthers(v); });
+  allVideos.push(v);
+  return v;
+}
+
+function buildTest(t){
+  var panel = document.getElementById("panel-" + t);
+  panel.appendChild(document.getElementById("tpl-test").content.cloneNode(true));
+  var u = ui[t] = {
+    panel: panel, grid: panel.querySelector(".grid"), pool: panel.querySelector(".pool"),
+    slots: panel.querySelector(".slots"), status: panel.querySelector(".status"),
+    confirm: panel.querySelector('[data-act=confirm]'), fill: panel.querySelector('[data-act=fill]'),
+    cards: {}, compare: panel.querySelector(".compare"), cmpgrid: panel.querySelector(".cmpgrid"),
+    pick: panel.querySelector(".pick"), cmpSel: []
+  };
+  LETTERS.forEach(function(l){
+    var c = el("article", "vcard");
+    var v = makeVideo(t, l, false);
+    c.appendChild(v);
+    var bar = el("div", "vbar");
+    bar.appendChild(el("span", "vname", "Wariant " + l));
+    var badge = el("span", "badge"); badge.hidden = true; bar.appendChild(badge);
+    var place = el("button", "btn small"); place.addEventListener("click", function(){ toggleCardPlace(t, l); }); bar.appendChild(place);
+    var loop = el("button", "btn small", "Zapętlaj"); loop.setAttribute("aria-pressed", "true");
+    loop.addEventListener("click", function(){ v.loop = !v.loop; loop.setAttribute("aria-pressed", String(v.loop)); });
+    bar.appendChild(loop);
+    var fs = el("button", "btn small", "Pełny ekran"); fs.addEventListener("click", function(){ fullscreen(v); }); bar.appendChild(fs);
+    c.appendChild(bar);
+    u.grid.appendChild(c);
+    u.cards[l] = {card: c, badge: badge, place: place};
+    var pb = el("button", "btn small", l); pb.dataset.letter = l; pb.setAttribute("aria-pressed", "false");
+    pb.addEventListener("click", function(){ pickCompare(t, l); });
+    u.pick.appendChild(pb);
+  });
+  panel.querySelector('[data-act=compare]').addEventListener("click", function(e){
+    comparing[t] = !comparing[t];
+    e.currentTarget.setAttribute("aria-pressed", String(comparing[t]));
+    u.compare.hidden = !comparing[t];
+    if (!comparing[t]) cmpVideos(t).forEach(function(v){ v.pause(); });
+    else { renderCompare(t); u.compare.scrollIntoView({behavior:"smooth", block:"start"}); }
+  });
+  u.compare.querySelector('[data-cmp=play]').addEventListener("click", function(){
+    var vs = cmpVideos(t); allVideos.forEach(function(o){ if (vs.indexOf(o) < 0) o.pause(); });
+    var at = vs.length ? Math.min.apply(null, vs.map(function(v){ return v.currentTime; })) : 0;
+    vs.forEach(function(v){ v.currentTime = at; }); vs.forEach(function(v){ v.play().catch(function(){}); });
+  });
+  u.compare.querySelector('[data-cmp=pause]').addEventListener("click", function(){ cmpVideos(t).forEach(function(v){ v.pause(); }); });
+  u.compare.querySelector('[data-cmp=restart]').addEventListener("click", function(){
+    var vs = cmpVideos(t); vs.forEach(function(v){ v.pause(); v.currentTime = 0; });
+    vs.forEach(function(v){ v.play().catch(function(){}); });
+  });
+  u.fill.addEventListener("click", function(){
+    var rest = LETTERS.filter(function(l){ return state[t].order.indexOf(l) < 0; });
+    for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+    state[t].order = state[t].order.concat(rest); state[t].confirmed = false; changed(t);
+  });
+  u.confirm.addEventListener("click", function(){ state[t].confirmed = true; changed(t); });
+  panel.querySelector('[data-act=clear]').addEventListener("click", function(){ state[t].order = []; state[t].confirmed = false; changed(t); });
+}
+
+function cmpVideos(t){ return Array.prototype.slice.call(ui[t].cmpgrid.querySelectorAll("video")); }
+function pickCompare(t, l){
+  var s = ui[t].cmpSel, i = s.indexOf(l);
+  if (i >= 0) s.splice(i, 1); else { s.push(l); if (s.length > 2) s.shift(); }
+  renderCompare(t);
+}
+function renderCompare(t){
+  var u = ui[t];
+  cmpVideos(t).forEach(function(v){ v.pause(); allVideos.splice(allVideos.indexOf(v), 1); });
+  u.cmpgrid.textContent = "";
+  u.pick.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(u.cmpSel.indexOf(b.dataset.letter) >= 0)); });
+  for (var k = 0; k < 2; k++) {
+    var l = u.cmpSel[k];
+    if (l) { var f = el("figure"); f.appendChild(el("figcaption", null, "Wariant " + l)); f.appendChild(makeVideo(t, l, true)); u.cmpgrid.appendChild(f); }
+    else u.cmpgrid.appendChild(el("div", "cmpempty", "Wybierz wariant"));
+  }
+}
+
+function placeNext(t, l){
+  var s = state[t];
+  if (s.order.indexOf(l) >= 0 || s.order.length >= 6) return;
+  s.order.push(l);
+  if (s.order.length === 6) s.confirmed = true;
+  changed(t);
+}
+function toggleCardPlace(t, l){
+  var s = state[t], i = s.order.indexOf(l);
+  if (i >= 0) { s.order.splice(i, 1); s.confirmed = false; changed(t); } else placeNext(t, l);
+}
+function move(t, from, to){
+  var o = state[t].order;
+  if (to < 0 || to >= o.length || from === to) return;
+  var x = o.splice(from, 1)[0]; o.splice(to, 0, x); changed(t);
+}
+function changed(t){ save(); render(t); renderSummary(); }
+
+var drag = null;
+function render(t){
+  var u = ui[t], s = state[t], set = isSet(t);
+  u.pool.textContent = "";
+  LETTERS.forEach(function(l){
+    var rank = s.order.indexOf(l);
+    var cd = u.cards[l];
+    cd.card.classList.toggle("ranked", rank >= 0);
+    cd.badge.hidden = rank < 0; cd.badge.textContent = (rank + 1) + ". miejsce";
+    if (rank >= 0) { cd.place.textContent = "Usuń z rankingu"; cd.place.disabled = false; }
+    else { cd.place.textContent = "Na " + (s.order.length + 1) + ". miejsce"; cd.place.disabled = s.order.length >= 6; }
+    if (rank < 0) {
+      var c = el("button", "chip", "Wariant " + l); c.draggable = true;
+      c.addEventListener("click", function(){ placeNext(t, l); });
+      c.addEventListener("dragstart", function(e){ drag = {t:t, letter:l}; e.dataTransfer.setData("text/plain", l); });
+      u.pool.appendChild(c);
+    }
+  });
+  u.pool.hidden = s.order.length === 6;
+  u.slots.textContent = "";
+  for (var i = 0; i < 6; i++) (function(i){
+    var l = s.order[i];
+    var li = el("li", "slot" + (l ? "" : " empty"));
+    li.appendChild(el("span", "pos", POS[i]));
+    li.appendChild(el("span", "who", l ? "Wariant " + l : "wolne miejsce"));
+    var ctl = el("span", "ctl");
+    if (l) {
+      var up = el("button", "btn small", "↑"); up.setAttribute("aria-label", "Wariant " + l + " wyżej"); up.disabled = i === 0;
+      up.addEventListener("click", function(){ move(t, i, i - 1); });
+      var dn = el("button", "btn small", "↓"); dn.setAttribute("aria-label", "Wariant " + l + " niżej"); dn.disabled = i === s.order.length - 1;
+      dn.addEventListener("click", function(){ move(t, i, i + 1); });
+      var rm = el("button", "btn small", "✕"); rm.setAttribute("aria-label", "Usuń wariant " + l + " z rankingu");
+      rm.addEventListener("click", function(){ s.order.splice(i, 1); s.confirmed = false; changed(t); });
+      ctl.appendChild(up); ctl.appendChild(dn); ctl.appendChild(rm);
+      li.draggable = true;
+      li.addEventListener("dragstart", function(e){ drag = {t:t, from:i}; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", l); });
+    }
+    li.appendChild(ctl);
+    li.addEventListener("dragover", function(e){ if (drag && drag.t === t) { e.preventDefault(); li.classList.add("over"); } });
+    li.addEventListener("dragleave", function(){ li.classList.remove("over"); });
+    li.addEventListener("drop", function(e){
+      e.preventDefault(); li.classList.remove("over");
+      if (!drag || drag.t !== t) return;
+      var o = s.order;
+      if (drag.letter) {
+        var target = Math.min(i, o.length); o.splice(target, 0, drag.letter);
+        if (o.length === 6 && !s.confirmed) s.confirmed = true;
+        drag = null; changed(t);
+      } else { var to = Math.min(i, o.length - 1); var f = drag.from; drag = null; move(t, f, to); }
+    });
+    li.addEventListener("dragend", function(){ drag = null; });
+    u.slots.appendChild(li);
+  })(i);
+  u.fill.hidden = s.order.length === 6;
+  u.confirm.hidden = !(s.order.length === 6 && !s.confirmed);
+  u.status.classList.toggle("ok", set);
+  if (set) u.status.textContent = "Ranking ustawiony: " + rankText(t);
+  else if (s.order.length === 6) u.status.textContent = "Kolejność wypełniona losowo. Popraw ją strzałkami i zatwierdź przyciskiem poniżej.";
+  else u.status.textContent = "Ranking nieustawiony: " + s.order.length + " z 6 miejsc zajętych.";
+  var pill = document.querySelector('[data-pill=' + t + ']');
+  pill.classList.toggle("set", set); pill.textContent = set ? "ustawiony" : "nieustawiony";
+}
+function renderSummary(){
+  TESTS.forEach(function(t){ document.querySelector('[data-sum=' + t + ']').textContent = isSet(t) ? rankText(t) : "nieustawiony"; });
+}
+
+function showTab(t){
+  state.tab = t; save();
+  TESTS.forEach(function(x){
+    document.getElementById("panel-" + x).hidden = x !== t;
+    document.getElementById("tab-" + x).setAttribute("aria-selected", String(x === t));
+  });
+  allVideos.forEach(function(v){ if (v.dataset.test !== t) v.pause(); });
+}
+
+function summaryText(){
+  var who = document.getElementById("who").value.trim(), why = document.getElementById("why").value.trim();
+  return "Ślepy test animacji 3D (Hegel i Marks)\n" +
+    "Ranking Hegel (1-6): " + (rankText("hegel") || "nieustawiony") + "\n" +
+    "Ranking Marks (1-6): " + (rankText("marks") || "nieustawiony") + "\n" +
+    (who ? "Imię / podpis: " + who + "\n" : "") + (why ? "Komentarz: " + why + "\n" : "");
+}
+function msg(text, cls){ var m = document.getElementById("msg"); m.textContent = text; m.className = "msg " + (cls || ""); }
+
+TESTS.forEach(buildTest);
+TESTS.forEach(render); renderSummary();
+document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.test); }); });
+showTab(state.tab);
+var who = document.getElementById("who"), why = document.getElementById("why");
+who.value = state.who; why.value = state.why;
+who.addEventListener("input", function(){ state.who = who.value; save(); });
+why.addEventListener("input", function(){ state.why = why.value; save(); });
+
+document.getElementById("send").addEventListener("click", function(){
+  if (!isSet("hegel") && !isSet("marks")) { msg("Ustaw pełną kolejność od 1. do 6. miejsca w co najmniej jednym teście przed wysłaniem.", "err"); return; }
+  var b = this; b.disabled = true;
+  var fd = new FormData();
+  fd.append(ENTRY.who, who.value.trim());
+  fd.append(ENTRY.hegel, rankText("hegel"));
+  fd.append(ENTRY.marks, rankText("marks"));
+  fd.append(ENTRY.why, why.value.trim());
+  fetch(FORM_URL, {method:"POST", mode:"no-cors", body:fd})
+    .then(function(){ msg("Głos został zapisany. Dziękuję za udział w ślepym teście!", "ok"); })
+    .catch(function(){ msg("Nie udało się wysłać głosu. Sprawdź połączenie z internetem i spróbuj ponownie albo skopiuj ranking do schowka i prześlij go wiadomością.", "err"); })
+    .then(function(){ b.disabled = false; });
+});
+document.getElementById("copy").addEventListener("click", function(){
+  var text = summaryText();
+  function done(){ msg("Ranking skopiowany do schowka.", "ok"); }
+  function fallback(){
+    var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch(e) { msg(text, ""); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+});
+})();
+</script>
+</body>
+</html>
